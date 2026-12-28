@@ -1,0 +1,6 @@
+include README.md CHANGELOG.md LICENSE.txt
+recursive-include examples *.csv *.fjs *.py
+recursive-include docs *.md
+recursive-include tests *.py
+recursive-include benchmarks *.py
+recursive-include study *.md *.py *.csv *.gz *.txt

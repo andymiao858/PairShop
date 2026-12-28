@@ -43,3 +43,12 @@ For PyJobShop call from_pyjobshop(data, result, task_ids, machine_ids), with arr
     print(ps.paired_summary(r["results"]["early"]))
 
 Both plans must have been evaluated on the same draws. For N independently sampled batches, let W count successes only for B, and L only for A. net_pp is 100(W−L)/N. changed_pct is 100(W+L)/N and cancelled_pct is 200 min(W,L)/N. The latter two use all batches as denominator. se_pp is the sample standard error of the paired difference in percentage points, conditional on the fixed pair and deadline. With one draw it is undefined (None). The counts do not quantify uncertainty across shops, production models or deadlines.
+
+
+## Many schedules
+
+Supply a sequence of validated Plan objects from validate or portfolio for one instance to evaluate_pool. Keys early and floor each contain a K by N floating point array, K schedules by N aligned draws. The order of the rows follows the input. No automatic duplicate removal is performed. Changing only the deadline needs no new simulation. pair_counts(matrix, deadline) yields one dictionary per i < j, in input order. A means row i, B means row j. Do not combine rows evaluated on different streams. The pool stream is separate from the report and selection streams. Identical seeds across those interfaces do not imply identical draws.
+
+coupling="option" shares the residual shock for the same operation on the same machine. With coupling="operation" the residual follows the operation when reassigned. Both models share each machine shock across plans, use log-scale correlation rho within a machine and have the same within-plan distribution for a fixed route. They imply different joint outcomes across plans. Input uncertainty remains a modelling assumption. Do not interpret independent marginal samples as matched shifts.
+
+For K plans, N scenarios and a fixed number of policies, returned arrays take O(KN) space plus per-batch replay workspace. Generating all pair summaries still scans K(K−1)/2 pairs of N outcomes. Consume the iterator incrementally if needed. A pool is an evaluation tool. If you optimize on that pool's draws, use fresh draws before reporting the chosen plan's service level.

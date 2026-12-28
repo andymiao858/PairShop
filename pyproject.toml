@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "pairshop"
-version = "0.3.0"
+version = "0.4.0"
 requires-python = ">=3.10"
 description = "Flexible job-shop scheduling and paired replay with explicit start-time policies"
 readme = "README.md"
@@ -21,4 +21,4 @@ where=["src"]
 
 [project.urls]
 Repository = "https://github.com/andymiao858/PairShop"
-Documentation = "https://github.com/andymiao858/PairShop/blob/v0.3.0/docs/interface.md"
+Documentation = "https://github.com/andymiao858/PairShop/blob/v0.4.0/docs/interface.md"

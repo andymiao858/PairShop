@@ -14,7 +14,7 @@ from .core import (
     Plan,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from .schedule import portfolio, samples, choose, records, solve, export
 
@@ -23,3 +23,5 @@ from .bridges import from_pyjobshop, from_jobshoplib, pyjobshop_plan, jobshoplib
 from .report import report
 
 from .summary import paired_summary
+
+from .pool import evaluate_pool, pair_counts

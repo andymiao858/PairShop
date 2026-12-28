@@ -1,3 +1,7 @@
+# 0.4.0
+
+Add evaluate_pool and pair_counts, the operation-shared shock model and timing comparisons. Add an empirical on-time curve and aligned Gantt panels to the offline report. The default option model and original scheduler remain unchanged.
+
 # 0.3.0
 Public MIT release. Added a paired summary helper, an independent dispatcher example and end-to-end tests. Timetable validation, replay, reporting and scheduling algorithms match 0.3.0rc1.
 

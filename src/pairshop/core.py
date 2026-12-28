@@ -195,7 +195,17 @@ def load_draws(path):
     return out
 
 
-def durations(plans, n=4096, seed=0, cv=0.2, rho=0.5, stream="evaluation", batch=512):
+def durations(
+    plans,
+    n=4096,
+    seed=0,
+    cv=0.2,
+    rho=0.5,
+    stream="evaluation",
+    batch=512,
+    *,
+    coupling="option",
+):
     """Yield common duration tables. Stream keys match the historical PCG64 protocol."""
     require(integer(n) and n and integer(batch) and batch, "sample_size", (n, batch))
     require(
@@ -206,15 +216,27 @@ def durations(plans, n=4096, seed=0, cv=0.2, rho=0.5, stream="evaluation", batch
     rng = lambda *s: np.random.Generator(
         np.random.PCG64(int(digest([seed, float(rho), stream, *s]), 16))
     )
-    ops = {k: rng("op", *k) for k in means}
+    require(coupling in ("option", "operation"), "coupling", coupling)
+    ops = (
+        {k: rng("op", *k) for k in means}
+        if coupling == "option"
+        else {i: rng("shared_op", i) for i, m in means}
+    )
     machines = {m: rng("machine", m) for i, m in means}
     sig = math.sqrt(math.log1p(cv**2))
     for offset in range(0, n, batch):
         w = min(batch, n - offset)
         z = {m: g.standard_normal(w) for m, g in machines.items()}
         table = {}
-        for (i, m), g in ops.items():
-            h = math.sqrt(rho) * z[m] + math.sqrt(1 - rho) * g.standard_normal(w)
+        residuals = (
+            {i: g.standard_normal(w) for i, g in ops.items()}
+            if coupling == "operation"
+            else None
+        )
+        for i, m in means:
+            h = math.sqrt(rho) * z[m] + math.sqrt(1 - rho) * (
+                ops[i, m].standard_normal(w) if residuals is None else residuals[i]
+            )
             table[i, m] = means[i, m] * np.exp(sig * h - 0.5 * sig**2)
         yield table
 

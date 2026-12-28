@@ -1,6 +1,19 @@
-# PairShop 0.3.0
+# PairShop 0.4.0
 
 Build flexible job-shop schedules and compare their probability of meeting a batch deadline. Works offline with NumPy. No trained model, licence server or third-party solver is required.
+
+## Compare a candidate pool
+
+Version 0.4.0 adds all-pairs evaluation, alternative shock coupling and an offline empirical completion curve. The two charts of machine queues now share a time axis. Replaying each schedule once per rule lets a new deadline reuse the completion matrices.
+
+    import pairshop as ps
+    shop = ps.instance("examples/tiny.fjs")
+    plans = ps.portfolio(shop, size=12, seed=17)
+    data = ps.evaluate_pool(plans, n=2048, coupling="option")
+    for row in ps.pair_counts(data["early"], 8):
+        print(row["i"], row["j"], ps.paired_summary(row))
+
+Study users can run python study/pool/analyze.py after installing pandas. This reconstructs the pool and timing summaries using only public count files. See [pool experiment](study/pool/README.md) for denominators and clock boundaries. The earlier study/plot_study.py renders the previous study graphics. See study/pool/plot.py for the new analysis.
 
 ## One-command offline report
 
@@ -78,4 +91,4 @@ The study directory includes the analysis protocol, a small public results table
 
 ## Licence
 
-Copyright (c) 2026 Liu Xinning. Released under the MIT License (LICENSE.txt). Optional libraries and external data remain subject to their own terms. See the [tagged release](https://github.com/andymiao858/PairShop/tree/v0.3.0).
+Copyright (c) 2026 Liu Xinning. Released under the MIT License (LICENSE.txt). Optional libraries and external data remain subject to their own terms. See the [tagged release](https://github.com/andymiao858/PairShop/tree/v0.4.0).

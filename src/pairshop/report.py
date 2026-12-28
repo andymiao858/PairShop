@@ -16,7 +16,7 @@ def cell(a, b):
     return ("neither", "rescued", "new_miss", "both")[2 * int(a) + int(b)]
 
 
-def _gantt(plan, name):
+def _gantt(plan, name, horizon):
     machines = sorted({v[0] for v in plan.rows.values()})
     height = 34 * len(machines) + 38
     svg = [
@@ -25,7 +25,7 @@ def _gantt(plan, name):
     for n in range(6):
         x = 62 + 178 * n
         svg.append(
-            f'<path d="M{x} 10 V{height - 26}" stroke="#d8e3e6"/><text x="{x}" y="{height - 6}" text-anchor="middle">{plan.makespan * n / 5:.1f}</text>'
+            f'<path d="M{x} 10 V{height - 26}" stroke="#d8e3e6"/><text x="{x}" y="{height - 6}" text-anchor="middle">{horizon * n / 5:.1f}</text>'
         )
     for j, m in enumerate(machines):
         y = 34 * j + 10
@@ -36,9 +36,18 @@ def _gantt(plan, name):
                 key=lambda q: q[1][1],
             )
         ):
-            x = 62 + 890 * a / plan.makespan
-            w = 890 * (b - a) / plan.makespan
-            color = ["#164362", "#00796f", "#48578a", "#27779b"][k % 4]
+            x = 62 + 890 * a / horizon
+            w = 890 * (b - a) / horizon
+            color = [
+                "#285c96",
+                "#127e83",
+                "#754d91",
+                "#ba5830",
+                "#3c7176",
+                "#46567d",
+                "#986625",
+                "#227c51",
+            ][i % 8]
             svg.append(
                 f'<rect x="{x:.3f}" y="{y}" width="{w:.3f}" height="25" fill="{color}" stroke="white" stroke-width=".5"><title>Operation {i} | M{m} | {a:g} to {b:g}</title></rect>'
             )
@@ -51,10 +60,11 @@ def _gantt(plan, name):
 
 def _document(info, a, b, trace):
     d = info["deadline"]
+    horizon = max(a.makespan, b.makespan)
     parts = []
     for mode, title in [("early", "Early release"), ("floor", "Booked starts")]:
         r = info["results"][mode]
-        parts.append(f"""<section><h2>{title}</h2>
+        parts.append(f"""<section id="card-{mode}"><h2>{title}</h2>
         <span class="big">{r["delta_pp"]:+.2f} pp</span>
         <p>A &nbsp; {r["A_pct"]:.2f}% &nbsp; → &nbsp; B &nbsp; {r["B_pct"]:.2f}% on time</p>""")
         bars = [
@@ -76,6 +86,10 @@ def _document(info, a, b, trace):
                 f'<div class="row"><span><b style="color:{c}">●</b> {label}</span><b>{r[key]:,}</b></div>'
             )
         parts.append(f"<p>Changed status &nbsp; {r['switch_pct']:.2f}%</p></section>")
+    charts = "".join(
+        f'<div class="chart"><h2>{label} &nbsp; / &nbsp; Nominal finish {p.makespan:g}</h2>{_gantt(p, label, horizon)}</div>'
+        for label, p in [("A", a), ("B", b)]
+    )
     return (
         """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PairShop | Delivery risk</title><style>
@@ -84,14 +98,24 @@ header{padding:24px;background:#15354e;color:white;border-top:6px solid #29b7a1}
 article,section{background:white;padding:20px;margin:16px 0;border:1px solid #dae4e8}div.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .big{font-size:33px;font-weight:650}.bar,.row{display:flex;justify-content:space-between}.bar{height:16px;margin-bottom:8px}.row{padding:4px 0;border-bottom:1px solid #e5e9ed}
 a{color:#05685e}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:6px;border-bottom:1px solid #dae4e8}small{overflow-wrap:anywhere}
-select,button{padding:7px;margin:5px;color:#143d55;background:white;border:1px solid #afc3cc}svg{width:100%;font-size:13px}
+select,button{padding:7px;margin:5px;color:#143d55;background:white;border:1px solid #afc3cc}svg{width:100%;font-size:15px}
 @media(max-width:680px){div.grid{display:block}main{padding:8px}article{overflow:auto}}@media print{main{padding:0}section,article{break-inside:avoid}button{display:none}}
+body{font:14px/1.35 "Segoe UI",Arial,sans-serif;color:#18334b;background:#eff3f6;font-variant-numeric:tabular-nums}
+main{max-width:1340px;padding:18px 28px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:0;border-radius:10px;background:#122f48;padding:14px 22px}
+header strong{letter-spacing:2px;font-size:18px}header strong b{color:#63ddcd}header span{font-size:14px;color:#cfdfed}
+h1{font-size:24px;margin:0}h2{font-size:16px}article,section,.chart{padding:14px 18px;margin:0;background:white;border:1px solid #d7e1ea;border-radius:9px}
+.summary{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:12px}section{position:relative}.big{font-size:28px;line-height:1.15;color:#11685f}p{margin:6px 0}
+.grid{margin:12px 0}.plans{display:flex;justify-content:space-between;padding:12px 2px;flex-wrap:wrap}.plans span{font-weight:600}.plans a{font-size:13px}
+.row{padding:3px 0}.bar{margin-top:10px;height:10px;border-radius:3px;overflow:hidden}#curve{display:block;width:100%;height:auto}svg{display:block}
+article{margin-bottom:12px}button,select{border-radius:4px}button:hover{background:#e3f3f1;cursor:pointer}td:first-child,th:first-child{text-align:left}th{background:#eaf0f6}td:last-child{font-weight:600}tr[data-o="rescued"] td:last-child{color:#087467}tr[data-o="new_miss"] td:last-child{color:#b24a31}
+@media(max-width:900px){.summary{grid-template-columns:1fr 1fr}.dist{grid-column:1/-1}}
+@media(max-width:600px){.summary{display:block}section{margin:8px 0}main{padding:8px}}
 </style><main>"""
-        + f"""<header><strong>PAIRSHOP &nbsp; / &nbsp; DELIVERY RISK</strong><h1>What changes by deadline {d:.7g}?</h1>
-{info["n"]:,} paired draws &nbsp; · &nbsp; CV {info["cv"]:g} &nbsp; · &nbsp; log correlation {info["rho"]:g} &nbsp; · &nbsp; seed {info["seed"]}</header>
-<p>A &nbsp; {info["A"]} &nbsp; / &nbsp; B &nbsp; {info["B"]}</p><div class="grid">{"".join(parts)}</div>
-<p>Positive percentage points favour B. Rescued means only B meets the deadline. A new miss means only A succeeds.
-Early release starts work as soon as its predecessors finish. Booked starts impose the original start as a lower bound. Both keep each machine queue fixed.</p>
+        + f"""<header><strong><b>▥</b> PAIRSHOP</strong><h1>Delivery risk &nbsp; / &nbsp; Deadline {d:.7g}</h1>
+<span>{info["n"]:,} draws &nbsp; · &nbsp; CV {info["cv"]:g} &nbsp; · &nbsp; ρ {info["rho"]:g} &nbsp; · &nbsp; Seed {info["seed"]}</span></header>
+<div class="plans"><span>A &nbsp; {info["A"]} &nbsp; &nbsp; / &nbsp; &nbsp; B &nbsp; {info["B"]}</span><a href="scenarios.csv">Download scenario CSV ↓</a></div>
+<div class="summary">{"".join(parts)}<section class="dist"><h2 id="curveTitle">On-time probability by deadline</h2><canvas id="curve" width="900" height="396" aria-label="Empirical distribution of completion times"></canvas><small>Dashed line marks the deadline. Change the start rule below.</small></section></div>
+<div class="grid">{charts}</div>
 <article><h2>Inspect paired outcomes</h2>"""
         + """
 <label>Start rule <select id="rule"><option value="early">Early release</option><option value="floor">Booked starts</option></select></label>
@@ -99,12 +123,8 @@ Early release starts work as soon as its predecessors finish. Booked starts impo
 <button onclick="page--;show()">Previous</button><button onclick="page++;show()">Next</button><small id="status"></small>
 <table><thead><tr><th>Draw</th><th>A finish</th><th>B finish</th><th>Outcome</th></tr></thead><tbody id="pairs"></tbody></table>
 <noscript>Open scenarios.csv for all paired outcomes.</noscript></article>"""
-        + "".join(
-            f"<article><h2>{label} &nbsp; · &nbsp; Nominal finish {p.makespan:g}</h2>{_gantt(p, label)}</article>"
-            for label, p in [("A", a), ("B", b)]
-        )
         + f"""
-<article><h2>Reproduction files</h2>
+<article><h2>Reproduction files</h2><p>Positive differences favour B. A rescue means only B succeeds. A new miss means only A succeeds. Early release allows work to start when predecessors finish. Booked starts enforce nominal start times as lower bounds. Operation colours repeat. Hover over bars for IDs and times.</p>
 <a href="schedule_A.csv">Machine table A</a> &nbsp; · &nbsp; <a href="schedule_B.csv">Machine table B</a> &nbsp; · &nbsp;
 <a href="scenarios.csv">Scenario trace</a> &nbsp; · &nbsp; <a href="report.json">Run settings</a> &nbsp; · &nbsp; <a href="instance.json">Instance</a>
 <p>Simulated outcomes under the specified duration model. Reassignment changes option shocks. No service guarantee. Comparisons use unrounded values.</p>
@@ -112,12 +132,29 @@ Early release starts work as soon as its predecessors finish. Booked starts impo
 <script>const draws={json.dumps(trace, allow_nan=False, separators=(",", ":"))};"""
         + """
 const by=id=>document.getElementById(id);let page=0;
+function plot(col){
+const c=by("curve").getContext("2d"), D=DEADLINE_JS;
+c.clearRect(0,0,900,396); c.font="24px Segoe UI, sans-serif";
+const series=[col,col+1].map(i=>draws.map(x=>x[i]).sort((a,b)=>a-b));
+const lo=Math.min(D,series[0][0],series[1][0])*.98,hi=Math.max(D,series[0].at(-1),series[1].at(-1))*1.02;
+const X=x=>96+736*(x-lo)/(hi-lo); const Y=y=>336-278*y;
+function line(x,y,u,v,color,w){c.beginPath();c.strokeStyle=color;c.lineWidth=w;c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
+c.fillStyle="#536c80";c.textAlign="right";
+for(let k=0;k<=4;k++){line(96,Y(k/4),832,Y(k/4),"#e1e9ee",2);c.fillText(k*25+"%",85,Y(k/4)+7)}
+c.textAlign="center";for(let k=0;k<=4;k++)c.fillText((lo+(hi-lo)*k/4).toFixed(1),96+k*184,375);
+series.forEach((a,i)=>{const color=["#305594","#cc572e"][i];line(283+i*205,22,346+i*205,22,color,6);c.fillStyle=color;c.fillText("Plan "+(i?"B":"A"),398+i*205,30);
+c.strokeStyle=color;c.lineWidth=4;c.beginPath();c.moveTo(96,Y(0));a.forEach((x,k)=>{c.lineTo(X(x),Y(k/a.length));c.lineTo(X(x),Y((k+1)/a.length))});c.lineTo(832,Y(1));c.stroke()});
+c.setLineDash([8,7]);line(X(D),52,X(D),338,"#173751",3);c.setLineDash([]);
+by("curveTitle").textContent="On-time probability · "+(col===1?"early release":"booked starts");
+}
 function show(){let col=by("rule").value==="early"?1:4,q=by("which").value;
-const filtered=draws.filter(x=>q==="all"||(q==="changed"?["rescued","new_miss"].includes(x[col+2]):q===x[col+2]));
+plot(col);const filtered=draws.filter(x=>q==="all"||(q==="changed"?["rescued","new_miss"].includes(x[col+2]):q===x[col+2]));
 page=Math.max(0,Math.min(page,Math.ceil(filtered.length/10)-1));
 by("status").textContent=filtered.length+" draws · page "+(page+1);
-by("pairs").innerHTML=filtered.slice(page*10,page*10+10).map(x=>"<tr><td>"+x[0]+"</td><td>"+x[col].toFixed(3)+"</td><td>"+x[col+1].toFixed(3)+"</td><td>"+x[col+2].replace("_"," ")+"</td></tr>").join("");}
-by("which").onchange=by("rule").onchange=()=>{page=0;show()};show();</script></html>"""
+by("pairs").innerHTML=filtered.slice(page*10,page*10+10).map(x=>"<tr data-o="+x[col+2]+"><td>"+x[0]+"</td><td>"+x[col].toFixed(3)+"</td><td>"+x[col+1].toFixed(3)+"</td><td>"+x[col+2].replace("_"," ")+"</td></tr>").join("");}
+by("which").onchange=by("rule").onchange=()=>{page=0;show()};show();</script></html>""".replace(
+            "DEADLINE_JS", json.dumps(float(d))
+        )
     )
 
 
